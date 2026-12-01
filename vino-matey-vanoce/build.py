@@ -12,7 +12,8 @@ import sys
 # "cid" = obrázky jako vložené přílohy (att0 hlavička, att1 sklenka, att2 pata)
 ARG = sys.argv[1] if len(sys.argv) > 1 else ""
 IMG_BASE = "images" if not ARG or ARG == "cid" else ARG.rstrip("/") + "/images"
-CID = {"hlavicka": "cid:att0", "sklenka": "cid:att1", "pata": "cid:att2"}
+CID_STD = {"hlavicka": "cid:att0", "sklenka": "cid:att1", "pata": "cid:att2"}
+CID_BG = {"hlavicka": "cid:att0", "pata": "cid:att1", "pozadi": "cid:att2"}
 FORM_URL = ""  # TODO: doplnit odkaz na objednávkový formulář od klientky
 
 VARIANTS = {
@@ -29,6 +30,12 @@ VARIANTS = {
         head_h=132,   # 226 * 600/1024
         foot_h=128,   # 218 * 600/1024
         glass_w=260, glass_h=144,   # 464x255 zdroj
+    ),
+    # varianta 2 s akvarelovým pozadím, bez sklenky
+    "varianta-2b": dict(
+        bg="#FCF2E7", wine="#7E1236", text="#3A2E2B", rule="#C9A3A8",
+        star="#A0673A", box_radius="0", box_border="#B98390",
+        head_h=132, foot_h=128, glass=False, bg_image=True,
     ),
 }
 
@@ -79,9 +86,46 @@ def cremant_cols(v):
 
 
 def build(key, v):
-    img = (lambda n: CID[n]) if ARG == "cid" else (lambda n: f"{IMG_BASE}/{key}-{n}.jpg")
+    cid = CID_BG if v.get("bg_image") else CID_STD
+    img = (lambda n: cid[n]) if ARG == "cid" else (lambda n: f"{IMG_BASE}/{key}-{n}.jpg")
     def link(txt, style):
         return f'<a href="{FORM_URL}" style="{style}">{txt}</a>' if FORM_URL else f'<span style="{style}">{txt}</span>'
+    if v.get("glass", True):
+        tabule = f'''<!-- K vánoční tabuli -->
+<tr><td style="padding:0 0 0 0;font-size:0;">
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td width="340" valign="top"><![endif]-->
+<div class="col2" style="display:inline-block;vertical-align:top;width:100%;max-width:340px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td class="pad" style="padding:6px 0 0 48px;">
+      {h2(v, "K vánoční tabuli", align="left", size=34, pad="0 0 12px 0")}
+      {p(v, "Rádi bychom vám doporučili také <strong>Riesling Les Chapelles</strong>, který bude krásným společníkem ke slavnostnímu menu. Jeho svěžest, elegance a&nbsp;minerální charakter se skvěle doplňují s&nbsp;rybami i&nbsp;dalšími svátečními pokrmy.", pad="0")}
+    </td>
+  </tr></table>
+</div>
+<!--[if mso]></td><td width="260" valign="top"><![endif]-->
+<div class="col2" style="display:inline-block;vertical-align:top;width:100%;max-width:260px;text-align:center;">
+  <img class="glass" src="{img('sklenka')}" width="{v['glass_w']}" height="{v['glass_h']}" alt="" style="display:block;width:100%;max-width:{v['glass_w']}px;height:auto;border:0;">
+</div>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr>
+
+'''
+    else:
+        tabule = f'''<!-- K vánoční tabuli -->
+<tr><td class="pad" style="padding:6px 48px 0 48px;">
+  {h2(v, "K vánoční tabuli", align="left", size=34, pad="0 0 12px 0")}
+  {p(v, "Rádi bychom vám doporučili také <strong>Riesling Les Chapelles</strong>, který bude krásným společníkem ke slavnostnímu menu. Jeho svěžest, elegance a&nbsp;minerální charakter se skvěle doplňují s&nbsp;rybami i&nbsp;dalšími svátečními pokrmy.", pad="0")}
+</td></tr>
+'''
+    if v.get("bg_image"):
+        bgurl = img("pozadi")
+        mid_open = (f'<tr><td background="{bgurl}" bgcolor="{v["bg"]}" valign="top" '
+                    f'style="background-color:{v["bg"]};background-image:url(\'{bgurl}\');'
+                    f'background-repeat:no-repeat;background-position:center top;background-size:100% auto;">\n'
+                    f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">')
+        mid_close = '</table>\n</td></tr>'
+    else:
+        mid_open = mid_close = ""
     return f'''<!DOCTYPE html>
 <html lang="cs" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
@@ -119,6 +163,7 @@ def build(key, v):
   <img src="{img('hlavicka')}" width="600" height="{v['head_h']}" alt="VINO MATEY" style="display:block;width:100%;max-width:600px;height:auto;border:0;">
 </td></tr>
 
+{mid_open}
 <!-- Oslovení -->
 <tr><td class="pad" style="padding:4px 48px 0 48px;">
   {h2(v, "Naši milí přátelé,", align="left", size=34, pad="0 0 12px 0")}
@@ -141,24 +186,7 @@ def build(key, v):
 
 {rule(v)}
 
-<!-- K vánoční tabuli -->
-<tr><td style="padding:0 0 0 0;font-size:0;">
-<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td width="340" valign="top"><![endif]-->
-<div class="col2" style="display:inline-block;vertical-align:top;width:100%;max-width:340px;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-    <td class="pad" style="padding:6px 0 0 48px;">
-      {h2(v, "K vánoční tabuli", align="left", size=34, pad="0 0 12px 0")}
-      {p(v, "Rádi bychom vám doporučili také <strong>Riesling Les Chapelles</strong>, který bude krásným společníkem ke slavnostnímu menu. Jeho svěžest, elegance a&nbsp;minerální charakter se skvěle doplňují s&nbsp;rybami i&nbsp;dalšími svátečními pokrmy.", pad="0")}
-    </td>
-  </tr></table>
-</div>
-<!--[if mso]></td><td width="260" valign="top"><![endif]-->
-<div class="col2" style="display:inline-block;vertical-align:top;width:100%;max-width:260px;text-align:center;">
-  <img class="glass" src="{img('sklenka')}" width="{v['glass_w']}" height="{v['glass_h']}" alt="" style="display:block;width:100%;max-width:{v['glass_w']}px;height:auto;border:0;">
-</div>
-<!--[if mso]></td></tr></table><![endif]-->
-</td></tr>
-
+{tabule}
 <!-- Nabídka -->
 <tr><td class="pad" style="padding:22px 40px 0 40px;">
   {p(v, f'Veškerou aktuálně dostupnou nabídku najdete v&nbsp;našem {link("objednávkovém formuláři", "color:" + v["wine"] + (";text-decoration:underline;" if FORM_URL else ";"))}. Pokud si chcete doplnit domácí zásoby, potěšit někoho blízkého lahví dobrého vína nebo si připravit něco výjimečného na sváteční stůl, budeme moc rádi, když si z&nbsp;naší nabídky vyberete.', align="center", pad="0")}
@@ -189,6 +217,7 @@ def build(key, v):
   <p style="margin:0;font-family:{SERIF};font-style:italic;font-size:18px;line-height:1.5;color:{v['wine']};text-align:center;">Kristýna, Magdalena, Tomáš a&nbsp;Vojtěch</p>
 </td></tr>
 
+{mid_close}
 <!-- Pata -->
 <tr><td style="padding:0;line-height:0;">
   <img src="{img('pata')}" width="600" height="{v['foot_h']}" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;">
