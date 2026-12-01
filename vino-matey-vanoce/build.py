@@ -9,8 +9,11 @@ Odkaz na objednávkový formulář se nastavuje v FORM_URL.
 """
 import sys
 
-IMG_BASE = sys.argv[1].rstrip("/") + "/images" if len(sys.argv) > 1 else "images"
-FORM_URL = "ODKAZ_NA_OBJEDNAVKOVY_FORMULAR"  # TODO: doplnit od klientky
+# "cid" = obrázky jako vložené přílohy (att0 hlavička, att1 sklenka, att2 pata)
+ARG = sys.argv[1] if len(sys.argv) > 1 else ""
+IMG_BASE = "images" if not ARG or ARG == "cid" else ARG.rstrip("/") + "/images"
+CID = {"hlavicka": "cid:att0", "sklenka": "cid:att1", "pata": "cid:att2"}
+FORM_URL = ""  # TODO: doplnit odkaz na objednávkový formulář od klientky
 
 VARIANTS = {
     "varianta-1": dict(
@@ -76,7 +79,9 @@ def cremant_cols(v):
 
 
 def build(key, v):
-    img = lambda n: f"{IMG_BASE}/{key}-{n}.jpg"
+    img = (lambda n: CID[n]) if ARG == "cid" else (lambda n: f"{IMG_BASE}/{key}-{n}.jpg")
+    def link(txt, style):
+        return f'<a href="{FORM_URL}" style="{style}">{txt}</a>' if FORM_URL else f'<span style="{style}">{txt}</span>'
     return f'''<!DOCTYPE html>
 <html lang="cs" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
@@ -156,7 +161,7 @@ def build(key, v):
 
 <!-- Nabídka -->
 <tr><td class="pad" style="padding:22px 40px 0 40px;">
-  {p(v, f'Veškerou aktuálně dostupnou nabídku najdete v&nbsp;našem <a href="{FORM_URL}" style="color:{v["wine"]};text-decoration:underline;">objednávkovém formuláři</a>. Pokud si chcete doplnit domácí zásoby, potěšit někoho blízkého lahví dobrého vína nebo si připravit něco výjimečného na sváteční stůl, budeme moc rádi, když si z&nbsp;naší nabídky vyberete.', align="center", pad="0")}
+  {p(v, f'Veškerou aktuálně dostupnou nabídku najdete v&nbsp;našem {link("objednávkovém formuláři", "color:" + v["wine"] + (";text-decoration:underline;" if FORM_URL else ";"))}. Pokud si chcete doplnit domácí zásoby, potěšit někoho blízkého lahví dobrého vína nebo si připravit něco výjimečného na sváteční stůl, budeme moc rádi, když si z&nbsp;naší nabídky vyberete.', align="center", pad="0")}
 </td></tr>
 
 <!-- Termín -->
@@ -172,7 +177,7 @@ def build(key, v):
       <td height="12" style="height:12px;font-size:0;line-height:0;border-right:1px solid {v['box_border']};">&nbsp;</td>
     </tr>
     <tr><td colspan="3" align="center" style="padding:6px 16px 18px 16px;border:1px solid {v['box_border']};border-top:0;">
-      <a href="{FORM_URL}" style="font-family:{DISPLAY};font-style:italic;font-weight:600;font-size:26px;line-height:1.25;font-variant-numeric:lining-nums;color:{v['wine']};text-decoration:none;">Objednávky nám, prosím, zašlete do 11.&nbsp;12.&nbsp;2026.</a>
+      {link("Objednávky nám, prosím, zašlete do 11.&nbsp;12.&nbsp;2026.", f"font-family:{DISPLAY};font-style:italic;font-weight:600;font-size:26px;line-height:1.25;font-variant-numeric:lining-nums;color:{v['wine']};text-decoration:none;")}
     </td></tr>
   </table>
 </td></tr>
@@ -200,6 +205,7 @@ def build(key, v):
 
 if __name__ == "__main__":
     for key, v in VARIANTS.items():
-        with open(f"{key}.html", "w", encoding="utf-8") as f:
+        out = f"{key}-cid.html" if ARG == "cid" else f"{key}.html"
+        with open(out, "w", encoding="utf-8") as f:
             f.write(build(key, v))
         print("ok", key, "IMG_BASE =", IMG_BASE)
