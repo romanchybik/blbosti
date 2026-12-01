@@ -18,14 +18,14 @@ FORM_URL = ""  # TODO: doplnit odkaz na objednávkový formulář od klientky
 
 VARIANTS = {
     "varianta-1": dict(
-        bg="#FDF4E8", wine="#5E0A22", text="#2E2522", rule="#C9A3A8",
+        bg="#FDF4E8", wine="#7F0A2B", text="#2E2522", rule="#C9A3A8",
         star="#B07A3C", box_radius="0", box_border="#9E5A66",
         head_h=133,   # 232 * 600/1024
         foot_h=144,   # 246 * 600/1024
         glass_w=260, glass_h=152, glass=False,
     ),
     "varianta-2": dict(
-        bg="#FCF2E7", wine="#5E0A22", text="#3A2E2B", rule="#D6B3B8",
+        bg="#FCF2E7", wine="#7F0A2B", text="#3A2E2B", rule="#D6B3B8",
         star="#A0673A", box_radius="14px", box_border="#B98390",
         head_h=132,   # 226 * 600/1024
         foot_h=128,   # 218 * 600/1024
@@ -33,13 +33,13 @@ VARIANTS = {
     ),
     # varianta 2 s hlavičkou: réva (var. 2) + zasněžená vinice s cestou (var. 1)
     "varianta-2c": dict(
-        bg="#FCF2E7", wine="#5E0A22", text="#3A2E2B", rule="#D6B3B8",
+        bg="#FCF2E7", wine="#7F0A2B", text="#3A2E2B", rule="#D6B3B8",
         star="#A0673A", box_radius="0", box_border="#B98390",
         head_h=132, foot_h=128, glass=False,
     ),
     # varianta 2 s akvarelovým pozadím, bez sklenky
     "varianta-2b": dict(
-        bg="#FCF2E7", wine="#5E0A22", text="#3A2E2B", rule="#C9A3A8",
+        bg="#FCF2E7", wine="#7F0A2B", text="#3A2E2B", rule="#C9A3A8",
         star="#A0673A", box_radius="0", box_border="#B98390",
         head_h=132, foot_h=128, glass=False, bg_image=True,
     ),
