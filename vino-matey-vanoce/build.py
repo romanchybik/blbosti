@@ -18,22 +18,28 @@ FORM_URL = ""  # TODO: doplnit odkaz na objednávkový formulář od klientky
 
 VARIANTS = {
     "varianta-1": dict(
-        bg="#FDF4E8", wine="#741029", text="#2E2522", rule="#C9A3A8",
+        bg="#FDF4E8", wine="#5E0A22", text="#2E2522", rule="#C9A3A8",
         star="#B07A3C", box_radius="0", box_border="#9E5A66",
         head_h=133,   # 232 * 600/1024
         foot_h=144,   # 246 * 600/1024
-        glass_w=260, glass_h=152,   # 444x260 zdroj
+        glass_w=260, glass_h=152, glass=False,
     ),
     "varianta-2": dict(
-        bg="#FCF2E7", wine="#7E1236", text="#3A2E2B", rule="#D6B3B8",
+        bg="#FCF2E7", wine="#5E0A22", text="#3A2E2B", rule="#D6B3B8",
         star="#A0673A", box_radius="14px", box_border="#B98390",
         head_h=132,   # 226 * 600/1024
         foot_h=128,   # 218 * 600/1024
-        glass_w=260, glass_h=144,   # 464x255 zdroj
+        glass_w=260, glass_h=144, glass=False,
+    ),
+    # varianta 2 s hlavičkou: réva (var. 2) + zasněžená vinice s cestou (var. 1)
+    "varianta-2c": dict(
+        bg="#FCF2E7", wine="#5E0A22", text="#3A2E2B", rule="#D6B3B8",
+        star="#A0673A", box_radius="0", box_border="#B98390",
+        head_h=132, foot_h=128, glass=False,
     ),
     # varianta 2 s akvarelovým pozadím, bez sklenky
     "varianta-2b": dict(
-        bg="#FCF2E7", wine="#7E1236", text="#3A2E2B", rule="#C9A3A8",
+        bg="#FCF2E7", wine="#5E0A22", text="#3A2E2B", rule="#C9A3A8",
         star="#A0673A", box_radius="0", box_border="#B98390",
         head_h=132, foot_h=128, glass=False, bg_image=True,
     ),
@@ -69,20 +75,20 @@ def p(v, txt, align="left", pad="0 0 12px 0", size=16):
 
 
 def cremant_cols(v):
-    cells = []
-    for i, (name, desc) in enumerate(CREMANTS):
-        border = f"border-left:1px solid {v['rule']};" if i else ""
-        cells.append(f'''<!--[if mso]><td width="150" valign="top"><![endif]-->
-<div class="col4" style="display:inline-block;vertical-align:top;width:100%;max-width:149px;{border}">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-    <td style="padding:4px 10px 14px 10px;text-align:center;">
-      <p style="margin:0 0 8px 0;font-family:{DISPLAY};font-style:italic;font-weight:600;font-size:20px;line-height:1.15;color:{v['wine']};">Crémant d’Alsace<br>{name}</p>
-      <p style="margin:0;font-family:{SERIF};font-size:14px;line-height:1.45;color:{v['text']};">{desc}</p>
-    </td>
-  </tr></table>
-</div>
-<!--[if mso]></td><![endif]-->''')
-    return "\n".join(cells)
+    """Crémanty do kříže: mřížka 2×2, dělicí čáry tvoří kříž."""
+    line = f"1px solid {v['rule']}"
+    def cell(i):
+        name, desc = CREMANTS[i]
+        b = ""
+        if i in (0, 2): b += f"border-right:{line};"
+        if i in (0, 1): b += f"border-bottom:{line};"
+        pad = "6px 22px 18px 22px" if i < 2 else "18px 22px 6px 22px"
+        return f'''<td width="50%" valign="top" style="width:50%;padding:{pad};text-align:center;{b}">
+      <p style="margin:0 0 8px 0;font-family:{DISPLAY};font-style:italic;font-weight:600;font-size:21px;line-height:1.15;color:{v['wine']};">Crémant d’Alsace<br>{name}</p>
+      <p style="margin:0;font-family:{SERIF};font-size:15px;line-height:1.45;color:{v['text']};">{desc}</p>
+    </td>'''
+    return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;border-collapse:collapse;">\n'
+            f'<tr>\n{cell(0)}\n{cell(1)}\n</tr>\n<tr>\n{cell(2)}\n{cell(3)}\n</tr>\n</table>')
 
 
 def build(key, v):
@@ -145,7 +151,6 @@ def build(key, v):
   @media screen and (max-width:620px) {{
     .wrap {{ width:100% !important; }}
     .pad {{ padding-left:20px !important; padding-right:20px !important; }}
-    .col4 {{ max-width:50% !important; border-left:0 !important; }}
     .col2 {{ max-width:100% !important; }}
     .glass {{ margin:0 auto !important; }}
   }}
@@ -178,10 +183,8 @@ def build(key, v):
   {h2(v, "Na slavnostní přípitek a&nbsp;silvestrovské oslavy", size=30, pad="0 0 12px 0")}
   {p(v, "Naše srdce si dlouhodobě získávají Crémanty z&nbsp;alsaského <strong>Domaine Valentin Zusslin</strong>. Jsou krásnou alternativou k&nbsp;Champagne a&nbsp;skvěle se hodí nejen na slavnostní přípitek, ale i&nbsp;k&nbsp;celému večeru. Letos vám nabízíme hned čtyři podoby:", align="center", pad="0 0 18px 0")}
 </td></tr>
-<tr><td align="center" style="padding:0 0 0 0;font-size:0;text-align:center;">
-<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><![endif]-->
+<tr><td align="center" class="pad" style="padding:0 40px;">
 {cremant_cols(v)}
-<!--[if mso]></tr></table><![endif]-->
 </td></tr>
 
 {rule(v)}
